@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Gentle Mystery — For Aishu</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blossom: #f2a7c3;
+    --blossom-deep: #d4607a;
+    --blossom-pale: #fce8f0;
+    --petal-light: #fdf3f7;
+    --leaf: #7aab6e;
+    --bark: #6b4c3b;
+    --gold: #c9955c;
+    --sky: #fef6fb;
+    --ink: #2d1f2e;
+    --ink-soft: #5c4460;
+    --ink-muted: #9b7fa0;
+    --white: #fffbfe;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--sky);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── PETALS BACKGROUND ── */
+  .petals-bg {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .petal {
+    position: absolute;
+    width: 12px; height: 16px;
+    background: var(--blossom);
+    border-radius: 50% 10% 50% 10%;
+    opacity: 0;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-40px) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.55; }
+    90%  { opacity: 0.35; }
+    100% { transform: translateY(110vh) rotate(360deg) translateX(60px); opacity: 0; }
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    align-items: center; justify-content: center;
+    flex-direction: column;
+    padding: 2rem 1.5rem;
+  }
+  .screen.active { display: flex; }
+
+  /* ── TITLE SCREEN ── */
+  .title-wrap {
+    text-align: center;
+    max-width: 500px;
+  }
+  .sakura-icon {
+    font-size: 64px;
+    display: block;
+    margin-bottom: 1.5rem;
+    animation: breathe 3s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+  }
+  .title-main {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 300;
+    line-height: 1.2;
+    color: var(--ink);
+    margin-bottom: 0.5rem;
+  }
+  .title-sub {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 2.5rem;
+  }
+  .btn-start {
+    background: var(--blossom-deep);
+    color: white;
+    border: none;
+    padding: 0.9rem 2.8rem;
+    border-radius: 999px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(212,96,122,0.3);
+  }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(212,96,122,0.4); }
+  .btn-start:active { transform: scale(0.97); }
+
+  /* ── LEVEL HEADER ── */
+  .level-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .level-badge {
+    display: inline-block;
+    background: var(--blossom-pale);
+    color: var(--blossom-deep);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0.3rem 1rem;
+    border-radius: 999px;
+    margin-bottom: 0.9rem;
+  }
+  .level-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 300;
+    color: var(--ink);
+    margin-bottom: 0.5rem;
+  }
+  .level-hint {
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+  }
+
+  /* ── CARD CONTAINER ── */
+  .card {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 2rem;
+    max-width: 540px;
+    width: 100%;
+    box-shadow: 0 2px 40px rgba(160,80,120,0.10);
+  }
+
+  /* ── LEVEL 1: PETAL SORT ── */
+  .petal-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .petal-tile {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    border: 2px solid transparent;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    user-select: none;
+    background: var(--blossom-pale);
+  }
+  .petal-tile:hover { transform: scale(1.06); }
+  .petal-tile.selected { border-color: var(--blossom-deep); box-shadow: 0 0 0 3px rgba(212,96,122,0.2); transform: scale(1.08); }
+  .petal-tile.matched { background: #edf7eb; border-color: var(--leaf); animation: pop 0.3s ease; }
+  .petal-tile.wrong { animation: shake 0.35s ease; border-color: #e05; }
+  @keyframes pop { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .match-progress {
+    display: flex; gap: 6px; justify-content: center; margin-bottom: 1rem; flex-wrap: wrap;
+  }
+  .match-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--blossom-pale); border: 1.5px solid var(--blossom);
+    transition: background 0.3s;
+  }
+  .match-dot.done { background: var(--blossom-deep); border-color: var(--blossom-deep); }
+
+  /* ── LEVEL 2: JIGSAW PHRASE ── */
+  .phrase-slots {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    min-height: 50px;
+    border: 2px dashed var(--blossom);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 1.2rem;
+    background: var(--blossom-pale);
+  }
+  .phrase-slots.correct { border-color: var(--leaf); border-style: solid; background: #edf7eb; }
+  .word-chip {
+    background: var(--white);
+    border: 1.5px solid var(--blossom);
+    border-radius: 8px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+    color: var(--ink-soft);
+  }
+  .word-chip:hover { background: var(--blossom-pale); transform: translateY(-2px); }
+  .word-chip.placed { background: var(--blossom-deep); color: white; border-color: var(--blossom-deep); }
+  .word-bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 0.5rem; }
+
+  /* ── LEVEL 3: BLOOM PATH ── */
+  .bloom-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 1.5rem;
+  }
+  .bloom-cell {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    cursor: pointer;
+    background: var(--blossom-pale);
+    border: 2px solid transparent;
+    transition: all 0.18s;
+    user-select: none;
+  }
+  .bloom-cell:hover { transform: scale(1.05); background: #f7d0e3; }
+  .bloom-cell.on-path { background: var(--blossom); border-color: var(--blossom-deep); }
+  .bloom-cell.start-cell { background: var(--blossom-deep); color: white; }
+  .bloom-cell.end-cell { background: var(--gold); }
+  .bloom-cell.wall { background: #e8d8ec; cursor: default; opacity: 0.5; }
+  .bloom-cell.wall:hover { transform: none; }
+  .path-instruction { font-size: 0.85rem; color: var(--ink-muted); text-align: center; margin-bottom: 1rem; }
+
+  /* ── LEVEL 4: PETAL MEMORY ── */
+  .memory-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .memory-card {
+    aspect-ratio: 1;
+    perspective: 600px;
+    cursor: pointer;
+  }
+  .memory-inner {
+    width: 100%; height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(.4,0,.2,1);
+    position: relative;
+  }
+  .memory-card.flipped .memory-inner { transform: rotateY(180deg); }
+  .memory-card.matched .memory-inner { transform: rotateY(180deg); }
+  .mem-face {
+    position: absolute; inset: 0;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .mem-back { background: var(--blossom-pale); border: 2px solid var(--blossom); color: var(--blossom-deep); font-size: 1.2rem; }
+  .mem-front { background: var(--white); border: 2px solid var(--blossom-deep); transform: rotateY(180deg); }
+  .memory-card.matched .mem-front { background: #edf7eb; border-color: var(--leaf); }
+
+  /* ── CELEBRATION / FINAL SCREEN ── */
+  #screen-final {
+    text-align: center;
+  }
+  .final-flowers {
+    font-size: 3.5rem;
+    display: block;
+    margin-bottom: 1rem;
+    animation: bloom-in 1s ease forwards;
+  }
+  @keyframes bloom-in {
+    0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+    70% { transform: scale(1.15) rotate(5deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .final-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.8rem, 8vw, 5rem);
+    font-weight: 300;
+    background: linear-gradient(135deg, var(--blossom-deep), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
+    animation: reveal 1s ease 0.5s both;
+  }
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .final-msg {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.35rem;
+    font-style: italic;
+    color: var(--ink-soft);
+    max-width: 380px;
+    line-height: 1.7;
+    margin: 1rem auto 2rem;
+    animation: reveal 1s ease 1s both;
+  }
+  .final-age {
+    display: inline-block;
+    background: var(--blossom-pale);
+    color: var(--blossom-deep);
+    font-weight: 500;
+    font-size: 1rem;
+    padding: 0.5rem 1.5rem;
+    border-radius: 999px;
+    letter-spacing: 0.08em;
+    animation: reveal 1s ease 1.5s both;
+  }
+  .petal-rain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+  }
+
+  /* ── TRANSITION ── */
+  .fade-in { animation: fadein 0.5s ease both; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── NAV / PROGRESS ── */
+  .progress-bar-wrap { max-width: 300px; margin: 0 auto 2rem; }
+  .progress-track { height: 4px; background: var(--blossom-pale); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--blossom-deep); border-radius: 99px; transition: width 0.5s ease; }
+  .progress-label { font-size: 0.78rem; color: var(--ink-muted); text-align: center; margin-top: 6px; letter-spacing: 0.08em; }
+
+  /* ── BTN GENERIC ── */
+  .btn {
+    background: var(--blossom-deep); color: white; border: none;
+    padding: 0.75rem 2rem; border-radius: 999px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 3px 14px rgba(212,96,122,0.28);
+    margin-top: 0.5rem;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(212,96,122,0.38); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-ghost {
+    background: transparent; color: var(--blossom-deep);
+    border: 1.5px solid var(--blossom); box-shadow: none;
+  }
+  .btn-ghost:hover { background: var(--blossom-pale); box-shadow: none; }
+
+  .success-msg {
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    font-style: italic;
+    color: var(--leaf);
+    margin: 0.75rem 0;
+    animation: fadein 0.4s ease;
+  }
+  .text-center { text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- Falling petals background -->
+<div class="petals-bg" id="petals-bg"></div>
+
+<!-- ═══════════════════ TITLE SCREEN ═══════════════════ -->
+<div class="screen active" id="screen-title">
+  <div class="title-wrap fade-in">
+    <span class="sakura-icon">🌸</span>
+    <h1 class="title-main">A Blossom<br>Awaits You</h1>
+    <p class="title-sub">A gentle mystery in four petals</p>
+    <p style="color: var(--ink-muted); font-size:0.9rem; max-width:320px; margin: 0 auto 2rem; line-height:1.7;">
+      Each puzzle you solve will reveal a petal of something meant just for you.<br>Take your time.
+    </p>
+    <button class="btn-start" onclick="startGame()">Begin the Journey</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ LEVEL 1: MEMORY MATCH ═══════════════════ -->
+<div class="screen" id="screen-1">
+  <div class="progress-bar-wrap">
+    <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:25%"></div></div>
+    <p class="progress-label">Petal 1 of 4</p>
+  </div>
+  <div class="card fade-in">
+    <div class="level-header">
+      <span class="level-badge">Level 1 — Memory</span>
+      <h2 class="level-title">The Garden of Pairs</h2>
+      <p class="level-hint">Match the blossoms that belong together.</p>
+    </div>
+    <div class="match-progress" id="match-progress"></div>
+    <div class="memory-grid" id="memory-grid"></div>
+    <div id="mem-success" style="display:none">
+      <p class="success-msg">✦ The first petal blooms ✦</p>
+      <p class="text-center"><button class="btn" onclick="goLevel(2)">Continue →</button></p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ LEVEL 2: WORD SORT ═══════════════════ -->
+<div class="screen" id="screen-2">
+  <div class="progress-bar-wrap">
+    <div class="progress-track"><div class="progress-fill" style="width:50%"></div></div>
+    <p class="progress-label">Petal 2 of 4</p>
+  </div>
+  <div class="card fade-in">
+    <div class="level-header">
+      <span class="level-badge">Level 2 — Arrangement</span>
+      <h2 class="level-title">Words About You</h2>
+      <p class="level-hint">Someone wrote this especially for you. Arrange the words to reveal what they see in you.</p>
+    </div>
+    <div id="phrase-target" class="phrase-slots"></div>
+    <div id="word-bank" class="word-bank"></div>
+    <div id="phrase-feedback" style="height:1.5rem; text-align:center; margin:0.5rem 0; font-size:0.88rem; color:var(--blossom-deep);"></div>
+    <div style="text-align:center">
+      <button class="btn" onclick="checkPhrase()" id="btn-check-phrase">Reveal ✦</button>
+    </div>
+    <div id="phrase-success" style="display:none">
+      <p class="success-msg">✦ The second petal blooms ✦</p>
+      <p class="text-center"><button class="btn" onclick="goLevel(3)">Continue →</button></p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ LEVEL 3: PERSONAL QUIZ ═══════════════════ -->
+<div class="screen" id="screen-3">
+  <div class="progress-bar-wrap">
+    <div class="progress-track"><div class="progress-fill" style="width:75%"></div></div>
+    <p class="progress-label">Petal 3 of 4</p>
+  </div>
+  <div class="card fade-in">
+    <div class="level-header">
+      <span class="level-badge">Level 3 — About You</span>
+      <h2 class="level-title">A Little Quiz</h2>
+      <p class="level-hint">Three questions. Only one answer is right — because it's you. 🌸</p>
+    </div>
+    <div id="quiz-body"></div>
+    <div id="quiz-success" style="display:none">
+      <p class="success-msg">✦ The third petal blooms ✦</p>
+      <p class="text-center"><button class="btn" onclick="goLevel(4)">Continue →</button></p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ LEVEL 4: TILE JIGSAW ═══════════════════ -->
+<div class="screen" id="screen-4">
+  <div class="progress-bar-wrap">
+    <div class="progress-track"><div class="progress-fill" style="width:90%"></div></div>
+    <p class="progress-label">Petal 4 of 4 — Final</p>
+  </div>
+  <div class="card fade-in">
+    <div class="level-header">
+      <span class="level-badge">Level 4 — The Reveal</span>
+      <h2 class="level-title">Piece It Together</h2>
+      <p class="level-hint">Select the tiles in the right order to spell something beautiful.</p>
+    </div>
+    <div id="spell-target" style="min-height:50px; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; padding:12px; border:2px dashed var(--blossom); border-radius:12px; background:var(--blossom-pale); margin-bottom:1rem;"></div>
+    <div id="spell-bank" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:1rem;"></div>
+    <div style="text-align:center">
+      <button class="btn-ghost btn" onclick="clearSpell()" style="margin-right:0.5rem;">Clear</button>
+      <button class="btn" onclick="checkSpell()">Reveal ✦</button>
+    </div>
+    <div id="spell-feedback" style="height:1.5rem; text-align:center; margin:0.5rem 0; font-size:0.88rem; color:var(--blossom-deep);"></div>
+    <div id="spell-success" style="display:none">
+      <p class="success-msg">✦ The final petal blooms ✦</p>
+      <p class="text-center"><button class="btn" onclick="goFinal()" style="animation: breathe 2s infinite;">✨ Open the Gift ✨</button></p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ FINAL CELEBRATION ═══════════════════ -->
+<div class="screen" id="screen-final">
+  <canvas id="petal-rain" class="petal-rain"></canvas>
+  <div style="max-width:480px; padding: 2rem;">
+    <span class="final-flowers">🌸🌸🌸</span>
+    <h1 class="final-name">Happy Birthday<br>Aishu</h1>
+    <p class="final-msg">
+      "Like a cherry blossom — quietly beautiful,<br>
+      rare in the most wonderful way.<br>
+      May your 25th year bloom with<br>
+      everything gentle and bright."
+    </p>
+    <span class="final-age">🎂 Turning 25 &nbsp;·&nbsp; April 2026</span>
+    <div style="margin-top:2rem; animation: reveal 1s ease 2s both; opacity:0">
+      <p style="font-size:0.85rem; color:var(--ink-muted); font-style:italic;">
+        🌸 🌸 🌸 🌸 🌸
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── PETALS ──────────────────────────────────────────────
+function spawnPetals() {
+  const bg = document.getElementById('petals-bg');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.width = (8 + Math.random() * 10) + 'px';
+    p.style.height = (12 + Math.random() * 10) + 'px';
+    p.style.animationDuration = (6 + Math.random() * 10) + 's';
+    p.style.animationDelay = (Math.random() * 12) + 's';
+    p.style.opacity = 0;
+    const hue = Math.random() > 0.5 ? '#f2a7c3' : '#f8c8db';
+    p.style.background = hue;
+    bg.appendChild(p);
+  }
+}
+spawnPetals();
+
+// ── NAV ──────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  el.querySelectorAll('.fade-in').forEach(e => {
+    e.style.animation = 'none';
+    void e.offsetWidth;
+    e.style.animation = '';
+  });
+}
+function startGame() { showScreen('screen-1'); initMemory(); }
+function goLevel(n) { showScreen('screen-'+n); if(n===2) initPhrase(); if(n===3) initQuiz(); if(n===4) initSpell(); }
+function goFinal() { showScreen('screen-final'); startPetalRain(); }
+
+// ══════════════════════════════════════════════════════════
+// LEVEL 1 — MEMORY MATCH
+// ══════════════════════════════════════════════════════════
+const memEmojis = ['🌸','🌺','🍃','🌼','🦋','🍡','🌙','✨'];
+let memCards = [], memFlipped = [], memMatched = 0, memLocked = false;
+
+function initMemory() {
+  memCards = []; memFlipped = []; memMatched = 0; memLocked = false;
+  const pairs = [...memEmojis, ...memEmojis].sort(() => Math.random() - 0.5);
+  const grid = document.getElementById('memory-grid');
+  const prog = document.getElementById('match-progress');
+  grid.innerHTML = ''; prog.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const dot = document.createElement('div'); dot.className = 'match-dot'; dot.id = 'dot'+i;
+    prog.appendChild(dot);
+  }
+  pairs.forEach((emoji, i) => {
+    const card = document.createElement('div');
+    card.className = 'memory-card';
+    card.innerHTML = `<div class="memory-inner"><div class="mem-face mem-back">🌸</div><div class="mem-face mem-front">${emoji}</div></div>`;
+    card.dataset.emoji = emoji;
+    card.dataset.idx = i;
+    card.addEventListener('click', () => flipCard(card));
+    grid.appendChild(card);
+    memCards.push(card);
+  });
+  document.getElementById('mem-success').style.display = 'none';
+}
+
+function flipCard(card) {
+  if (memLocked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+  card.classList.add('flipped');
+  memFlipped.push(card);
+  if (memFlipped.length === 2) {
+    memLocked = true;
+    setTimeout(checkMemMatch, 700);
+  }
+}
+
+function checkMemMatch() {
+  const [a, b] = memFlipped;
+  if (a.dataset.emoji === b.dataset.emoji) {
+    a.classList.add('matched'); b.classList.add('matched');
+    const dot = document.getElementById('dot' + memMatched);
+    if (dot) dot.classList.add('done');
+    memMatched++;
+    if (memMatched === 8) {
+      setTimeout(() => { document.getElementById('mem-success').style.display = 'block'; }, 400);
+    }
+  } else {
+    a.classList.add('wrong'); b.classList.add('wrong');
+    setTimeout(() => {
+      a.classList.remove('flipped','wrong'); b.classList.remove('flipped','wrong');
+    }, 500);
+  }
+  memFlipped = []; memLocked = false;
+}
+
+// ══════════════════════════════════════════════════════════
+// LEVEL 2 — WORD ARRANGEMENT
+// ══════════════════════════════════════════════════════════
+const targetPhrase = ['Kind', 'heart', 'beautiful', 'soul', 'rare', 'and', 'real'];
+let placedWords = [];
+
+function initPhrase() {
+  placedWords = [];
+  const shuffled = [...targetPhrase].sort(() => Math.random() - 0.5);
+  const target = document.getElementById('phrase-target');
+  const bank = document.getElementById('word-bank');
+  target.innerHTML = '';
+  bank.innerHTML = '';
+  target.classList.remove('correct');
+  document.getElementById('phrase-success').style.display = 'none';
+  document.getElementById('phrase-feedback').textContent = '';
+  shuffled.forEach(word => {
+    const chip = document.createElement('div');
+    chip.className = 'word-chip';
+    chip.textContent = word;
+    chip.addEventListener('click', () => placeWord(chip, word));
+    bank.appendChild(chip);
+  });
+}
+
+function placeWord(chip, word) {
+  if (chip.classList.contains('placed')) {
+    chip.classList.remove('placed');
+    placedWords = placedWords.filter(w => w !== word || (() => { const idx = placedWords.lastIndexOf(w); placedWords.splice(idx, 1); return false; })());
+    placedWords = placedWords.filter((w, i, a) => { if (w === word) { a.splice(i, 1); return false; } return true; });
+    renderPlaced();
+    return;
+  }
+  chip.classList.add('placed');
+  placedWords.push(word);
+  renderPlaced();
+}
+
+function renderPlaced() {
+  const target = document.getElementById('phrase-target');
+  target.innerHTML = '';
+  placedWords.forEach((word, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'word-chip placed';
+    chip.textContent = word;
+    chip.addEventListener('click', () => removePlaced(i, word));
+    target.appendChild(chip);
+  });
+}
+
+function removePlaced(idx, word) {
+  placedWords.splice(idx, 1);
+  renderPlaced();
+  document.querySelectorAll('#word-bank .word-chip').forEach(c => {
+    if (c.textContent === word && c.classList.contains('placed')) {
+      c.classList.remove('placed'); return;
+    }
+  });
+  const allChips = document.querySelectorAll('#word-bank .word-chip');
+  allChips.forEach(c => { if (c.textContent === word && c.classList.contains('placed')) c.classList.remove('placed'); });
+}
+
+function checkPhrase() {
+  const fb = document.getElementById('phrase-feedback');
+  if (placedWords.length !== targetPhrase.length) { fb.textContent = 'Place all the words first ✦'; return; }
+  if (JSON.stringify(placedWords) === JSON.stringify(targetPhrase)) {
+    document.getElementById('phrase-target').classList.add('correct');
+    document.getElementById('phrase-success').style.display = 'block';
+    fb.textContent = '';
+  } else {
+    fb.textContent = 'Not quite — try a different order 🌸';
+    document.getElementById('phrase-target').style.animation = 'none';
+    void document.getElementById('phrase-target').offsetWidth;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// LEVEL 3 — PERSONAL QUIZ
+// ══════════════════════════════════════════════════════════
+const quizQuestions = [
+  {
+    q: "What kind of person does the world need more of?",
+    options: ["Loud and bold", "Kind and caring 🌸", "Rich and powerful", "Famous and loud"],
+    correct: 1,
+    after: "That's you, Aishu."
+  },
+  {
+    q: "Which flower best represents someone quietly beautiful?",
+    options: ["A loud sunflower", "A thorny cactus", "A cherry blossom 🌸", "A plastic rose"],
+    correct: 2,
+    after: "Cherry blossoms bloom softly — just like you."
+  },
+  {
+    q: "What makes someone truly beautiful?",
+    options: ["Their looks alone", "Their followers count", "The kindness in their heart 🌸", "Their achievements"],
+    correct: 2,
+    after: "You have all of this, Aishu — and more."
+  }
+];
+let quizAnswers = [null, null, null];
+
+function initQuiz() {
+  quizAnswers = [null, null, null];
+  renderQuiz();
+  document.getElementById('quiz-success').style.display = 'none';
+}
+
+function renderQuiz() {
+  const body = document.getElementById('quiz-body');
+  body.innerHTML = '';
+  quizQuestions.forEach((q, qi) => {
+    const block = document.createElement('div');
+    block.style.cssText = 'margin-bottom:1.5rem;';
+    const answered = quizAnswers[qi] !== null;
+    const isCorrect = quizAnswers[qi] === q.correct;
+    block.innerHTML = `
+      <p style="font-weight:500; color:var(--ink); margin-bottom:0.7rem; font-size:0.95rem;">
+        ${qi+1}. ${q.q}
+      </p>
+      ${q.options.map((opt, oi) => {
+        let style = 'display:block; width:100%; text-align:left; padding:0.6rem 1rem; margin-bottom:6px; border-radius:10px; font-family:DM Sans,sans-serif; font-size:0.9rem; cursor:pointer; border:1.5px solid var(--blossom); background:var(--white); color:var(--ink-soft); transition:all 0.2s;';
+        if (answered) {
+          if (oi === q.correct) style += 'background:#edf7eb; border-color:var(--leaf); color:#3a6e35; font-weight:500;';
+          else if (oi === quizAnswers[qi]) style += 'background:#fce8ee; border-color:#d4607a; color:#a33;';
+          else style += 'opacity:0.4; cursor:default;';
+        }
+        const click = answered ? '' : `onclick="answerQuiz(${qi},${oi})"`;
+        return `<button style="${style}" ${click}>${opt}</button>`;
+      }).join('')}
+      ${answered && isCorrect ? `<p style="font-size:0.82rem; color:var(--leaf); font-style:italic; margin-top:4px;">✦ ${q.after}</p>` : ''}
+      ${answered && !isCorrect ? `<p style="font-size:0.82rem; color:var(--blossom-deep); font-style:italic; margin-top:4px;">Almost — the right answer is glowing 🌸</p>` : ''}
+    `;
+    body.appendChild(block);
+  });
+}
+
+function answerQuiz(qi, oi) {
+  quizAnswers[qi] = oi;
+  renderQuiz();
+  if (quizAnswers.every(a => a !== null) && quizAnswers.every((a,i) => a === quizQuestions[i].correct)) {
+    setTimeout(() => { document.getElementById('quiz-success').style.display = 'block'; }, 600);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// LEVEL 4 — SPELL IT OUT
+// ══════════════════════════════════════════════════════════
+const targetWord = 'AISHU';
+let spellPlaced = [];
+
+function initSpell() {
+  spellPlaced = [];
+  const letters = targetWord.split('').concat(['U','H','S','I','A','N','M','L']).sort(() => Math.random()-0.5);
+  const uniqueLetters = [...new Set(letters)].sort(() => Math.random()-0.5);
+  // ensure all target letters present
+  const pool = [...targetWord.split(''), ...['N','M','L','O','R','B'].sort(()=>Math.random()-0.5).slice(0,3)].sort(()=>Math.random()-0.5);
+  const bank = document.getElementById('spell-bank');
+  const target = document.getElementById('spell-target');
+  bank.innerHTML = ''; target.innerHTML = '';
+  document.getElementById('spell-success').style.display = 'none';
+  document.getElementById('spell-feedback').textContent = '';
+  pool.forEach((letter, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'word-chip';
+    chip.textContent = letter;
+    chip.dataset.id = i;
+    chip.addEventListener('click', () => addLetter(chip, letter, i));
+    bank.appendChild(chip);
+  });
+}
+
+function addLetter(chip, letter, id) {
+  if (chip.classList.contains('placed')) return;
+  chip.classList.add('placed');
+  spellPlaced.push({ letter, id });
+  renderSpellTarget();
+}
+
+function renderSpellTarget() {
+  const target = document.getElementById('spell-target');
+  target.innerHTML = '';
+  spellPlaced.forEach((item, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'word-chip placed';
+    chip.textContent = item.letter;
+    chip.addEventListener('click', () => removeSpellLetter(i, item.id));
+    target.appendChild(chip);
+  });
+}
+
+function removeSpellLetter(idx, id) {
+  spellPlaced.splice(idx, 1);
+  renderSpellTarget();
+  document.querySelectorAll('#spell-bank .word-chip').forEach(c => {
+    if (parseInt(c.dataset.id) === id) c.classList.remove('placed');
+  });
+}
+
+function clearSpell() {
+  spellPlaced = [];
+  document.querySelectorAll('#spell-bank .word-chip').forEach(c => c.classList.remove('placed'));
+  document.getElementById('spell-target').innerHTML = '';
+  document.getElementById('spell-feedback').textContent = '';
+}
+
+function checkSpell() {
+  const fb = document.getElementById('spell-feedback');
+  const word = spellPlaced.map(i=>i.letter).join('');
+  if (word === targetWord) {
+    document.getElementById('spell-success').style.display = 'block';
+    fb.textContent = '';
+  } else if (word.length < 5) {
+    fb.textContent = 'Keep going — 5 letters needed 🌸';
+  } else {
+    fb.textContent = 'Not quite — think about who this is for 💭';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// FINAL PETAL RAIN (canvas)
+// ══════════════════════════════════════════════════════════
+function startPetalRain() {
+  const canvas = document.getElementById('petal-rain');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const petals = Array.from({length: 60}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height,
+    r: 6 + Math.random() * 8,
+    speed: 1.5 + Math.random() * 2.5,
+    drift: (Math.random() - 0.5) * 1.5,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.05,
+    alpha: 0.5 + Math.random() * 0.5,
+  }));
+  let running = true;
+  function draw() {
+    if (!running) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    petals.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = Math.random() > 0.5 ? '#f2a7c3' : '#f8c8db';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.r, p.r * 1.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      p.y += p.speed; p.x += p.drift; p.rot += p.rotSpeed;
+      if (p.y > canvas.height + 20) { p.y = -20; p.x = Math.random() * canvas.width; }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+  setTimeout(() => { running = false; ctx.clearRect(0,0,canvas.width,canvas.height); }, 8000);
+}
+</script>
+</body>
+</html>
